@@ -9,6 +9,7 @@ import {
   type FalsificationRule, type Metric, type Operator, type Perturbation, type Series, type StrategySpec, type Trial,
 } from "../../lib/core";
 import { runInvestigation, SURFACE_AXES } from "../../lib/run-client";
+import { recordProviderTrial } from "../../lib/provider-trial";
 import { signInBrowser } from "../../lib/signing";
 import { recordImpactEvent } from "../../components/impact-tracker";
 import { EvidenceView } from "../../components/protocol/evidence-view";
@@ -212,6 +213,11 @@ export default function LabPage() {
         const payload = await response.json() as EvidenceV3 & { error?: string };
         if (!response.ok) throw new Error(payload.error ?? "Provider run failed.");
         artifact = payload;
+        const local = browserStorage("localStorage");
+        const before = local ? load(local, browserStorage("sessionStorage")) : trials;
+        const next = recordProviderTrial(artifact, before);
+        setTrials(next);
+        save(local, next);
       } else {
         const local = browserStorage("localStorage");
         // Another tab may have added trials; without localStorage, this page keeps its own count.
